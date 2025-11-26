@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Distance Between Two Addresses</title>
+  <style>
+    body { font-family: Arial; margin: 40px; }
+    input { width: 400px; padding: 8px; margin: 6px 0; }
+    button { padding: 10px 20px; }
+    #result { margin-top: 20px; font-size: 1.3em; }
+  </style>
+</head>
+<body>
+
+<h2>Distance Between Two Addresses</h2>
+
+<label>Address 1:</label><br>
+<input id="addr1" type="text" placeholder="Enter first address"><br>
+
+<label>Address 2:</label><br>
+<input id="addr2" type="text" placeholder="Enter second address"><br>
+
+<button onclick="computeDistance()">Compute Distance</button>
+
+<div id="result"></div>
+
+<script>
+// Geocode address → { lat, lon }
+async function geocode(address) {
+  const url = "https://nominatim.openstreetmap.org/search?format=json&q=" + encodeURIComponent(address);
+  const response = await fetch(url, { headers: { "User-Agent": "DistanceApp" } });
+  const data = await response.json();
+  if (!data[0]) throw new Error("Address not found: " + address);
+  return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+}
+
+// Haversine great-circle distance (km)
+function haversine(a, b) {
+  const R = 6371; // Earth radius (km)
+  const dLat = (b.lat - a.lat) * Math.PI/180;
+  const dLon = (b.lon - a.lon) * Math.PI/180;
+
+  const lat1 = a.lat * Math.PI/180;
+  const lat2 = b.lat * Math.PI/180;
+
+  const h = Math.sin(dLat/2)**2 +
+            Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+
+  return R * 2 * Math.asin(Math.sqrt(h));
+}
+
+// Button handler
+async function computeDistance() {
+  const a1 = document.getElementById("addr1").value;
+  const a2 = document.getElementById("addr2").value;
+
+  const out = document.getElementById("result");
+  out.innerHTML = "Computing…";
+
+  try {
+    const p1 = await geocode(a1);
+    const p2 = await geocode(a2);
+
+    const km = haversine(p1, p2);
+    const miles = km * 0.621371;
+
+    out.innerHTML = `
+      <b>Straight-line distance:</b><br>
+      ${km.toFixed(2)} km<br>
+      ${miles.toFixed(2)} miles
+    `;
+  } catch (err) {
+    out.innerHTML = "<span style='color:red'>" + err.message + "</span>";
+  }
+}
+</script>
+
+</body>
+</html>
